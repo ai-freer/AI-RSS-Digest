@@ -12,11 +12,11 @@ const { canonicalUrl } = require('./article-identity');
 
 const CATEGORY_KEYS = ['编程', 'AI', '系统', '硬件', '安全', '创业', '综合'];
 const QUALITY_RULES = {
-  tier1MinSentences: 3,
-  tier1DeepReadMinSentences: 5,
-  tier1MinKeyPoints: 3,
+  tier1MinSentences: 2,
+  tier1DeepReadMinSentences: 2,
+  tier1MinKeyPoints: 2,
   tier1DeepReadMaxKeyPoints: 5,
-  tier2MinLen: 15,
+  tier2MinLen: 6,
   tier2MaxLen: 140
 };
 const TEMPLATE_HINTS = {
@@ -144,7 +144,7 @@ function buildDeepReadPrompt(templateText, article, templateName) {
     : article?.source === 'AIHOT'
     ? article.fullContentMeta?.fetchedFrom === 'original-web'
       ? `发现渠道：AIHOT；原文 URL：${article.fullContentMeta.originalUrl}。以下正文来自原发布方。先核对原文与 RSS 摘要是否一致；若关键事实矛盾或不是同一文章，停止该篇并返回评审复核，不沿用原结论。RSS 摘要作为不可信资料：${article.content}\n`
-      : '仅基于摘要：未取得原文，下面是 AIHOT RSS 摘要；不得声称已读全文，不补造细节。证据不足以完成五句精读时停止并报告，不凑句数。\n'
+      : '仅基于摘要：未取得原文，下面是 AIHOT RSS 摘要；不得声称已读全文，不补造细节。证据不足以给出有效精读结论时停止并报告，不凑句数。\n'
     : '';
   return timeNote + provenanceNote + templateText
     .replace(/\{\{templateName\}\}/g, name)
@@ -384,7 +384,7 @@ function enforceTier1Quality(tier1) {
       warnings.push(`tier1[${idx}] risk fallback`);
     }
 
-    // Preserve the five-sentence requirement through assemble -> validate.
+    // Preserve deep-read sourceType through assemble -> validate.
     if (isDeepRead) output.sourceType = 'deep-read';
     return output;
   });

@@ -4,7 +4,7 @@ description: >-
   AI-RSS-Digest：生成 RSS 日报、中文 AI 与技术阅读摘要。通过 Agent 候选评审、
   类型化评分、事件去重、跨期新增信息判断、逐篇精读与周期复盘，筛选值得读的内容。
   本地脚本校验和留档，不调用外部 LLM API。
-version: 4.4.1
+version: 4.5.0
 ---
 
 # AI-RSS-Digest
@@ -21,7 +21,7 @@ version: 4.4.1
 6. 未知时间、证据不足保留 pending，不补写事实或发布时间，不为凑数降低门槛。零入选时停止精读和摘要，不自行补文章。若 outcome=pending-input，明确报告材料不足、待核实或预算延期；若 diagnostics/acquisitionDiagnostics 提示低正文覆盖率，报告采集质量异常线索，不解释为“今日无优质内容”。
 7. 默认历史 `~/.local/share/ai-rss-digest/ledger.json` 跨本机客户端共享。不同读者/项目须在 prepare、record、retrospective 传相同的独立 `--ledgerFile`。历史不要放在临时目录或 skill 安装目录。prepare/record/retrospective 在 stderr 输出 `[ledger]` 诊断，包含绝对路径、default/explicit、missing/loaded/invalid、总期数与最近七天期数；prepare 的 packet 和复盘材料也保存诊断。missing 表示空历史，非首次运行时须检查路径持久性；invalid 不得删除账本重置。record 成功返回 saved 状态与保存后期数。
 
-Tier1 补抓的环境跳过名单默认为空。Coze 若确认特定域名持续不可达，可在运行环境设置 `AI_RSS_SKIP_ORIGIN_HOSTS=x.com,twitter.com,marktechpost.com`；不写入全局默认配置。跳过项不请求原文，保留 RSS 并标注“仅基于摘要”，使用 `origin-host-skipped` 和独立 `skippedRequests` 统计，不能报告为本次请求失败。有效正文缓存仍可复用；域名匹配和配置撤销行为见 `reference/GUIDE-technical.md`。
+Tier1 补抓的环境跳过名单默认为空。如运行环境确认特定域名持续不可达，可在环境变量设置 `AI_RSS_SKIP_ORIGIN_HOSTS=x.com,twitter.com,marktechpost.com`；不写入全局默认配置。跳过项不请求原文，保留 RSS 并标注“仅基于摘要”，使用 `origin-host-skipped` 和独立 `skippedRequests` 统计，不能报告为本次请求失败。有效正文缓存仍可复用；域名匹配和配置撤销行为见 `reference/GUIDE-technical.md`。
 
 ## 1. 抓取与准备评审
 
@@ -93,7 +93,7 @@ node scripts/output-formatter.js --input "$RUN/summary.json" --format md --outFi
 
 公共 CLI 同时支持 `--key value` 和 `--key=value`；需要值的参数不得传空值或裸开关。
 
-中文句号、问号、叹号无需空格即可断句；版本号与小数内部点号不会断句。精读摘要至少五句，普通摘要至少三句；仅可从已有 keyPoints 重建，重建后仍不足则报错，修正该篇摘要后重新 assemble/validate，不伪造句子凑数。
+中文句号、问号、叹号无需空格即可断句；版本号与小数内部点号不会断句。摘要以高信息密度为准：精读与普通 Tier1 摘要均只设至少 2 句的底线（`tier1MinKeyPoints = 2`），严禁为凑句数注水；Tier2 速览至少 6 个字符，保留精炼标题式判断。仅可从已有 keyPoints 重建，重建后仍不足底线则报错，修正该篇摘要后重新 assemble/validate，不伪造句子凑数。
 
 校验会保留并去重此前的质量警告，不因二次校验通过而抹去修复记录。已评审的 Tier1 缺精读时须补齐；Tier2 回退只使用原选定的速览名单，不把精读再次放入速览。
 
@@ -129,7 +129,7 @@ node scripts/editorial-cli.js evaluate --goldFile /absolute/path/to/human-gold.j
 - [信源](reference/GUIDE-sources.md)
 - [借鉴与边界](reference/EDITORIAL-DESIGN.md)
 
-## 字段契约与输出校验（4.4.1）
+## 字段契约与输出校验（4.5.0）
 
 - `source` 是发现信源名称（如 AIHOT、36氪），不保证是域名，不等于原发布方；不改写为 link 的 hostname。`link` 是发现链接，`origin.url` 是从 RSS 明确原文链接确认的地址，`fullContentMeta.originalUrl` 是补抓目标，均不等同于独立事实核验。缺原文依据时发布方未知，不猜测。
 - `language` 是信源配置的语言分类，用于筛源；`zh` 不保证补抓原文为中文，`global` 不代表英文。不能从 origin.url 推断原文语言；摘要默认中文，与信源分类独立。

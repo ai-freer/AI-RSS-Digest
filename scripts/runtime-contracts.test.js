@@ -10,14 +10,14 @@ test('Chinese, mixed punctuation and quoted sentences preserve valid summaries; 
   for (const text of ['第一句。第二句！第三句？第四句。第五句。', '使用 K3.1。支持 v5.2.0。阈值是 3.14。第四句。第五句。', '他说：“第一句。”第二句！Third sentence. Fourth sentence? Fifth sentence.']) {
     assert.equal(enforceTier1Quality([item(text)]).tier1[0].summary, text);
   }
-  assert.throws(() => enforceTier1Quality([item('Only K3.1 v5.2.0 and 3.14.')]), /at least 5 sentences/);
-  assert.throws(() => enforceTier1Quality([item('一句。')]), /after rebuilding/);
+  assert.throws(() => enforceTier1Quality([{ ...item('Only K3.1 v5.2.0 and 3.14.'), keyPoints: ['甲'] }]), /at least 2 sentences/);
+  assert.throws(() => enforceTier1Quality([{ ...item('一句。'), keyPoints: ['甲'] }]), /after rebuilding/);
   const rebuilt = enforceTier1Quality([{ ...item('短句。'), keyPoints: ['甲', '乙', '丙', '丁', '戊'] }]);
   assert.equal(rebuilt.tier1[0].summary, '甲。 乙。 丙。 丁。 戊。');
   const shaped = ensureSummaryShape({ tier1: rebuilt.tier1, tier2: [] });
   assert.equal(shaped.tier1[0].sourceType, 'deep-read');
-  shaped.tier1[0].summary = '一句。两句。三句。'; shaped.tier1[0].keyPoints = ['甲', '乙', '丙'];
-  assert.throws(() => ensureSummaryShape(shaped), /at least 5 sentences/);
+  shaped.tier1[0].summary = '一句。'; shaped.tier1[0].keyPoints = ['甲'];
+  assert.throws(() => ensureSummaryShape(shaped), /at least 2 sentences/);
 });
 
 test('shared CLI accepts both syntaxes and preserves embedded equals; required values reject flags and empty values', () => {
@@ -55,10 +55,10 @@ test('failed summary validation leaves the input artifact intact', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rss-invalid-summary-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const input = path.join(dir, 'summary.json'), fetch = path.join(dir, 'fetch.json');
-  const original = JSON.stringify({ tier1: [item('一句。')] });
+  const original = JSON.stringify({ tier1: [{ ...item('一句。'), keyPoints: ['甲'] }] });
   fs.writeFileSync(input, original); fs.writeFileSync(fetch, '{}');
   const r = spawnSync(process.execPath, [path.join(__dirname, 'validate-summary.js'), `--input=${input}`, `--fetchFile=${fetch}`, `--outFile=${input}`], { encoding: 'utf8' });
-  assert.equal(r.status, 1); assert.match(r.stderr, /at least 5 sentences/);
+  assert.equal(r.status, 1); assert.match(r.stderr, /at least 2 sentences/);
   assert.equal(fs.readFileSync(input, 'utf8'), original);
 });
 
